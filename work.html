@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shalhevet GPA Tracker | Official Master</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --fire-red: #cc0000; --black: #1a1a1a; --white: #ffffff; --bg: #f8f8f8; --border: #e0e0e0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg); color: var(--black); margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 1000px; margin: 40px auto; }
+        
+        .header-box { text-align: center; margin-bottom: 40px; }
+        .header-box h1 { margin: 0; font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; }
+        .header-box span { color: var(--fire-red); }
+
+        .stats-bar { position: sticky; top: 20px; background: var(--black); padding: 30px; border-radius: 24px; text-align: center; color: var(--white); z-index: 1000; box-shadow: 0 20px 40px rgba(0,0,0,0.2); margin-bottom: 40px; border: 1px solid #333; }
+        .stat-value { font-size: 3.5rem; font-weight: 800; color: var(--fire-red); line-height: 1; }
+        .stat-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-top: 8px; }
+
+        .card { background: var(--white); border-radius: 16px; padding: 25px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.02); transition: 0.2s; }
+        .row { display: grid; grid-template-columns: 3fr 1.2fr 1.2fr 1fr 1fr 40px; gap: 15px; align-items: end; }
+        
+        input, select { background: #fdfdfd; border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-family: inherit; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
+        input:focus { border-color: var(--fire-red); outline: none; box-shadow: 0 0 0 3px rgba(204, 0, 0, 0.1); }
+        label { font-size: 10px; font-weight: 800; color: var(--fire-red); text-transform: uppercase; display: block; margin-bottom: 6px; }
+
+        .weight-toggle { cursor: pointer; background: #eee; padding: 12px; border-radius: 10px; text-align: center; font-size: 10px; font-weight: 800; border: 1px solid transparent; }
+        .is-weighted { background: var(--fire-red); color: white; border-color: var(--fire-red); }
+
+        .add-btn { width: 100%; padding: 20px; background: var(--white); border: 2px dashed var(--fire-red); color: var(--fire-red); font-weight: 800; border-radius: 16px; cursor: pointer; margin-top: 20px; transition: 0.2s; font-size: 1rem; }
+        .add-btn:hover { background: #fff5f5; border-style: solid; }
+        .delete-btn { background: none; border: none; color: #bbb; cursor: pointer; font-size: 1.4rem; transition: 0.2s; }
+        .delete-btn:hover { color: var(--fire-red); }
+    </style>
+</head>
+<body>
+
+<datalist id="course-catalog">
+    <option value="English Composition"><option value="English Composition (Honors)"><option value="American Literature"><option value="American Literature (Honors)"><option value="Banned Books (Honors)"><option value="British Literature (SAS)"><option value="Jewish Literature (SAS)"><option value="World History"><option value="U.S. History"><option value="U.S. History (Honors)"><option value="Civics (SAS)"><option value="Civil War and Reconstruction (SAS)"><option value="Economics (SAS)"><option value="Eurasia (SAS)"><option value="Medieval Jewish History (SAS)"><option value="Positive Psychology"><option value="Psychology (SAS)"><option value="US Government & Economics"><option value="Biology"><option value="Biology (SAS)"><option value="Chemistry"><option value="Chemistry (Honors)"><option value="Chemistry (SAS)"><option value="Physics"><option value="Physics (SAS)"><option value="Algebra 2 (Advanced)"><option value="Algebra 2 (Honors)"><option value="Geometry (Advanced)"><option value="Geometry (Honors)"><option value="Precalculus (Advanced)"><option value="Calculus (SAS)"><option value="Statistics (SAS)"><option value="Tanach 1 (Advanced)"><option value="Tanach 2 (Advanced)"><option value="Tanach 3 (Advanced)"><option value="Tanach 4 (Advanced)"><option value="Talmud 1 (Advanced)"><option value="Talmud 2 (Advanced)"><option value="Talmud 3 (Advanced)"><option value="Talmud 4 (Advanced)"><option value="Israel Ed (SAS)"><option value="Advanced Talmud Thought"><option value="Halakha"><option value="Visual Art">
+</datalist>
+
+<div class="container">
+    <div class="header-box">
+        <h1>SHALHEVET <span>GPA TRACKER</span></h1>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat-value" id="gpa-display">0.00</div>
+        <div class="stat-label">Cumulative GPA</div>
+    </div>
+
+    <div id="course-list"></div>
+    <button class="add-btn" onclick="addCourse()">+ ADD NEW COURSE ENTRY</button>
+</div>
+
+<script>
+    const scale = { "A+": 4.0, "A": 4.0, "A-": 3.67, "B+": 3.33, "B": 3.0, "B-": 2.67, "C+": 2.33, "C": 2.0, "C-": 1.67, "D+": 1.33, "D": 1.0, "F": 0.0 };
+    let courses = JSON.parse(localStorage.getItem('shalhevet_master_v1')) || [];
+
+    function calculate() {
+        let totalCr = 0;
+        let weightedPoints = 0;
+
+        courses.forEach(c => {
+            const pts = scale[c.grade] || 0;
+            const cr = parseFloat(c.credits) || 0;
+            const boost = c.weighted ? 1.0 : 0;
+            totalCr += cr;
+            weightedPoints += (pts + boost) * cr;
+        });
+
+        const finalGPA = totalCr > 0 ? (weightedPoints / totalCr) : 0;
+        // Strict rounding engine to prevent floating point errors
+        document.getElementById('gpa-display').innerText = (Math.round((finalGPA + 0.00001) * 100) / 100).toFixed(2);
+        render();
+    }
+
+    function render() {
+        localStorage.setItem('shalhevet_master_v1', JSON.stringify(courses));
+        const list = document.getElementById('course-list');
+        list.innerHTML = courses.map((c, i) => `
+            <div class="card">
+                <div class="row">
+                    <div><label>Course Name</label><input list="course-catalog" value="${c.name}" oninput="updateCourse(${i}, 'name', this.value)"></div>
+                    <div><label>Year</label>
+                        <select onchange="updateCourse(${i}, 'year', this.value)">
+                            <option ${c.year=='9th'?'selected':''}>9th</option>
+                            <option ${c.year=='10th'?'selected':''}>10th</option>
+                            <option ${c.year=='11th'?'selected':''}>11th</option>
+                            <option ${c.year=='12th'?'selected':''}>12th</option>
+                        </select>
+                    </div>
+                    <div><label>Grade</label>
+                        <select onchange="updateCourse(${i}, 'grade', this.value)">
+                            ${Object.keys(scale).map(g => `<option ${c.grade==g?'selected':''}>${g}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div><label>Credits</label><input type="number" step="0.25" value="${c.credits}" oninput="updateCourse(${i}, 'credits', this.value)"></div>
+                    <div><label>Weight</label>
+                        <div class="weight-toggle ${c.weighted ? 'is-weighted' : ''}" onclick="toggleWeight(${i})">
+                            ${c.weighted ? '+1.0' : 'REG'}
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="removeCourse(${i})">✕</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updateCourse(i, field, val) {
+        courses[i][field] = val;
+        if (field === 'name') {
+            const up = val.toUpperCase();
+            courses[i].weighted = (up.includes('SAS') || up.includes('HONORS'));
+        }
+        calculate();
+    }
+
+    function toggleWeight(i) { courses[i].weighted = !courses[i].weighted; calculate(); }
+    function addCourse() { courses.push({name:'', grade:'A', credits:0.5, year:'9th', weighted:false}); calculate(); }
+    function removeCourse(i) { courses.splice(i, 1); calculate(); }
+
+    if (courses.length === 0) addCourse(); else calculate();
+</script>
+</body>
+</html>
